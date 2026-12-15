@@ -837,6 +837,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 const pct = p => p >= 0.9995 ? '>99.9%' : p < 0.001 ? '<0.1%' : (p * 100).toFixed(1) + '%';
 const fmt = n => n.toLocaleString('en-GB');
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const top2 = p => { let a = 0, b = 1; if (p[b] > p[a]) { a = 1; b = 0; } for (let i = 2; i < 10; i++) { if (p[i] > p[a]) { b = a; a = i; } else if (p[i] > p[b]) b = i; } return [a, b]; };
 
 function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -1285,7 +1286,7 @@ function renderEpoch() {
   if (!e) { ep.innerHTML = 'Random start<small>Press start to train</small>'; return; }
   if (S.mode === 'replay') {
     const title = e.step === 0 ? 'Random start' : e.epoch < 1 ? `Step ${fmt(e.step)}` : `Epoch ${Math.round(e.epoch)} / ${M.epochs}`;
-    ep.innerHTML = `${title}<small>${e.step ? fmt(e.step * M.batch) + ' digits seen · ' : ''}validation ${pct(e.acc)} · recorded run, AdamW</small>`;
+    ep.innerHTML = `${esc(title)}<small>${e.step ? esc(fmt(e.step * M.batch)) + ' digits seen · ' : ''}validation ${esc(pct(e.acc))} · recorded run, AdamW</small>`;
   } else {
     const L = S.live, rate = L.rate ? ` · ${fmt(Math.round(L.rate / 100) * 100)} digits a second` : '';
     ep.innerHTML = `Epoch ${e.epoch.toFixed(2)} / ${L.epochs}<small>test ${e.acc != null ? pct(e.acc) : pct(L.acc || 0)} on 2,000 digits${rate}</small>`;
@@ -1449,7 +1450,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 const pct = p => p >= 0.9995 ? '>99.9%' : p < 0.001 ? '<0.1%' : (p * 100).toFixed(1) + '%';
 const fmt = n => n.toLocaleString('en-GB');
-const P = CNN.load(SM), NAMES = SM.classes, T = SM.temperature;
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const P = CNN.load(SM), NAMES = SM.classes.map(n => esc(n)), T = SM.temperature; /* names are escaped once, here, before any HTML use */
 const PAIRS = { eyeglasses: 'a pair of eyeglasses', headphones: 'a pair of headphones', scissors: 'a pair of scissors' };
 const an = w => PAIRS[w] || (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 const order = p => Array.from(p.keys()).sort((a, b) => p[b] - p[a]);
@@ -1503,16 +1505,16 @@ function renderPred() {
     return;
   }
   const [a, b] = S.top, pa = f.probs[a], pb = f.probs[b];
-  $('#sWord').textContent = NAMES[a];
+  $('#sWord').textContent = SM.classes[a];
   $('#sWord').style.fontSize = (NAMES[a].length <= 6 ? 60 : NAMES[a].length <= 9 ? 48 : 40) + 'px';
-  $('#sConf').innerHTML = `${pct(pa)}<small>confidence</small>`;
-  bars.innerHTML = S.top.slice(0, 8).map((k, i) => `<div class="bar${i === 0 ? ' top' : i === 1 && pb >= 0.05 ? ' two' : ''}"><span>${NAMES[k]}</span><i></i><span>${pct(f.probs[k])}</span></div>`).join('');
+  $('#sConf').innerHTML = `${esc(pct(pa))}<small>confidence</small>`;
+  bars.innerHTML = S.top.slice(0, 8).map((k, i) => `<div class="bar${i === 0 ? ' top' : i === 1 && pb >= 0.05 ? ' two' : ''}"><span>${NAMES[k]}</span><i></i><span>${esc(pct(f.probs[k]))}</span></div>`).join('');
   bars.querySelectorAll('i').forEach((el, i) => { el.style.width = (f.probs[S.top[i]] * 100).toFixed(1) + '%'; });
   say.innerHTML = pa >= 0.9
-    ? `Sure it is ${an(`<em>${NAMES[a]}</em>`)}. Its next best guess, ${NAMES[b]}, gets ${pct(pb)}.`
+    ? `Sure it is ${an(`<em>${NAMES[a]}</em>`)}. Its next best guess, ${NAMES[b]}, gets ${esc(pct(pb))}.`
     : pa >= 0.6
-      ? `Leaning towards ${an(`<em>${NAMES[a]}</em>`)}, with ${NAMES[b]} as the runner-up at ${pct(pb)}. Lemon pixels argue for ${NAMES[a]}, violet ones for ${NAMES[b]}.`
-      : `Torn between ${an(`<em>${NAMES[a]}</em>`)} (${pct(pa)}) and ${an(NAMES[b])} (${pct(pb)}). Lemon pixels make it ${an(NAMES[a])}; violet pixels make it ${an(NAMES[b])}.`;
+      ? `Leaning towards ${an(`<em>${NAMES[a]}</em>`)}, with ${NAMES[b]} as the runner-up at ${esc(pct(pb))}. Lemon pixels argue for ${NAMES[a]}, violet ones for ${NAMES[b]}.`
+      : `Torn between ${an(`<em>${NAMES[a]}</em>`)} (${esc(pct(pa))}) and ${an(NAMES[b])} (${esc(pct(pb))}). Lemon pixels make it ${an(NAMES[a])}; violet pixels make it ${an(NAMES[b])}.`;
   if (CNN.energy(f.logits, T) > SM.energyP99) warn.textContent = 'This looks unlike the 50 things it learned, so treat the answer with care.';
   let n1 = 0, n2 = 0, n3 = 0;
   for (let c = 0; c < 16; c++) if (chanMax(f.a1, 16, c) > 0) n1++;
@@ -1619,7 +1621,7 @@ function buildKnown() {
     cv.width = cv.height = 28; const g = cv.getContext('2d'), img = g.createImageData(28, 28), k = c * perClass;
     for (let i = 0; i < 784; i++) { const v = S.test[k * 784 + i]; img.data[i * 4] = INK[0]; img.data[i * 4 + 1] = INK[1]; img.data[i * 4 + 2] = INK[2]; img.data[i * 4 + 3] = v; }
     g.putImageData(img, 0, 0);
-    s.textContent = name; b.append(cv, s); b.id = 'k' + c;
+    s.textContent = SM.classes[c]; b.append(cv, s); b.id = 'k' + c;
     b.title = `${pct(SM.perClass[c])} of test drawings of ${an(name)} are named correctly`;
     b.addEventListener('click', () => { stopDemo(); loadSample(sampleOf(c)); });
     box.append(b);
@@ -1743,7 +1745,7 @@ function drawCache() {
     c.strokeStyle = top ? rgba(LEM, 0.9) : rgba(EM, 0.45); c.lineWidth = 1; c.stroke();
     c.font = `500 ${Math.max(13, n.r * 1.15)}px "JetBrains Mono", monospace`; c.textBaseline = 'middle';
     c.fillStyle = top ? rgba(LEM, 1) : rgba(MUTE, 1);
-    c.fillText(f ? NAMES[k] : '', n.x + n.r + 12, n.y - 1);
+    c.fillText(f ? SM.classes[k] : '', n.x + n.r + 12, n.y - 1);
     if (f) { c.font = `${Math.max(11, n.r)}px "JetBrains Mono", monospace`; c.fillStyle = rgba(top ? LEM : MUTE, 0.8); c.fillText(pct(p), n.x + n.r + 12, n.y + n.r + 6); }
   });
 }
@@ -1775,7 +1777,7 @@ net.addEventListener('pointermove', e => {
   const h = hit(geo.c1, 1) || hit(geo.c2, 2);
   if (!h) { tip.style.display = 'none'; return; }
   const a = h.l === 1 ? S.f.a1 : S.f.a2, C = h.l === 1 ? 16 : 32, W = h.l === 1 ? 28 : 14;
-  tip.innerHTML = `<b>Layer ${h.l} · filter ${h.i}</b><br><span class="mono">strongest response ${chanMax(a, C, h.i).toFixed(2)}</span><canvas></canvas>`;
+  tip.innerHTML = `<b>Layer ${+h.l} · filter ${+h.i}</b><br><span class="mono">strongest response ${esc(chanMax(a, C, h.i).toFixed(2))}</span><canvas></canvas>`;
   const cv = tip.querySelector('canvas'); cv.width = cv.height = W * 4;
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(mapTile(a, W, C, h.i, chanMax(a, C, h.i)), 0, 0, W * 4, W * 4);
   tip.style.display = 'block';
@@ -1790,8 +1792,8 @@ function details() {
     ['Dense + softmax', '128 → 50', f(128 * 50 + 50)], ['Total', '', f(SM.params)]];
   $('#sArchTable').innerHTML = '<tr><th>Layer</th><th>Output</th><th>Parameters</th></tr>' + rows.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('');
   $('#sTrainNote').textContent = `Trained for ${SM.epochs} epochs on ${f(SM.trainSize)} drawings with AdamW (learning rate ${SM.lr[0]} falling to ${SM.lr[1]} on a cosine, weight decay ${SM.weightDecay}), batches of ${SM.batch}, with random mirroring, rotation, scaling and shifts. The page runs int8 weights with one scale per neuron; every number here is measured on those weights. Test accuracy ${pct(SM.testAcc)} on ${f(SM.testSize)} held-out drawings, and the right answer is in the top three ${pct(SM.top3)} of the time. Calibration error ${pct(SM.eceRaw)} before temperature scaling and ${pct(SM.eceCal)} after (T = ${SM.temperature}).`;
-  const conf = SM.confusions.slice(0, 3).map(([n, a, b]) => `${NAMES[a]} → ${NAMES[b]}`).join(', ');
-  $('#sStats').innerHTML = `<b>${pct(SM.testAcc)}</b><span>named correctly, ${f(SM.testSize)} held-out drawings</span><b>${pct(SM.top3)}</b><span>right answer in its top three</span><b>${f(SM.params)}</b><span>parameters, trained from scratch in NumPy</span><span class="mono">Most confused</span><span>${conf}</span>`;
+  const conf = SM.confusions.slice(0, 3).map(([n, a, b]) => `${SM.classes[a]} → ${SM.classes[b]}`).join(', ');
+  $('#sStats').innerHTML = `<b>${esc(pct(SM.testAcc))}</b><span>named correctly, ${esc(f(SM.testSize))} held-out drawings</span><b>${esc(pct(SM.top3))}</b><span>right answer in its top three</span><b>${esc(f(SM.params))}</b><span>parameters, trained from scratch in NumPy</span><span class="mono">Most confused</span><span>${esc(conf)}</span>`;
 }
 
 /* ------------------------------------------------------------ mode switch */

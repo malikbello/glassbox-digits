@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-2KoTW2NHdz8dnpous0pOcaRM0oysTdYx4fiSXuUYKjc=' 'sha256-9XIWSms49Zn+8W5vEbkv3hRVishAZxeA8H7VO0c2Ngk='; style-src 'sha256-OLDEGhWc14N9SdW0zE2etSf6pbFh3PGVqXoo72joIX0=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-2KoTW2NHdz8dnpous0pOcaRM0oysTdYx4fiSXuUYKjc=' 'sha256-AvC5ClElJWLrSP4EDHhRAu4Ew84Y89xpRn/AsyUaibs='; style-src 'sha256-OLDEGhWc14N9SdW0zE2etSf6pbFh3PGVqXoo72joIX0=' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

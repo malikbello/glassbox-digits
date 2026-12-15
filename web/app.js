@@ -12,6 +12,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 const pct = p => p >= 0.9995 ? '>99.9%' : p < 0.001 ? '<0.1%' : (p * 100).toFixed(1) + '%';
 const fmt = n => n.toLocaleString('en-GB');
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const top2 = p => { let a = 0, b = 1; if (p[b] > p[a]) { a = 1; b = 0; } for (let i = 2; i < 10; i++) { if (p[i] > p[a]) { b = a; a = i; } else if (p[i] > p[b]) b = i; } return [a, b]; };
 
 function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -460,7 +461,7 @@ function renderEpoch() {
   if (!e) { ep.innerHTML = 'Random start<small>Press start to train</small>'; return; }
   if (S.mode === 'replay') {
     const title = e.step === 0 ? 'Random start' : e.epoch < 1 ? `Step ${fmt(e.step)}` : `Epoch ${Math.round(e.epoch)} / ${M.epochs}`;
-    ep.innerHTML = `${title}<small>${e.step ? fmt(e.step * M.batch) + ' digits seen · ' : ''}validation ${pct(e.acc)} · recorded run, AdamW</small>`;
+    ep.innerHTML = `${esc(title)}<small>${e.step ? esc(fmt(e.step * M.batch)) + ' digits seen · ' : ''}validation ${esc(pct(e.acc))} · recorded run, AdamW</small>`;
   } else {
     const L = S.live, rate = L.rate ? ` · ${fmt(Math.round(L.rate / 100) * 100)} digits a second` : '';
     ep.innerHTML = `Epoch ${e.epoch.toFixed(2)} / ${L.epochs}<small>test ${e.acc != null ? pct(e.acc) : pct(L.acc || 0)} on 2,000 digits${rate}</small>`;
