@@ -2,3 +2,5 @@ data/raw/
 build/
 __pycache__/
 *.pyc
+film/plates/
+film/out/
