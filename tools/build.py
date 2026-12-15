@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -92,14 +93,39 @@ def main() -> None:
     html = html.replace("/*WORKER*/", parts["worker.js"])
     html = html.replace("/*DATA*/", blob)
     html = html.replace("<!--APP-->", f"<script>\n{parts['app.js']}</script>")
+    head = headers(html)
+    if "--check" in sys.argv:
+        check(html, head)
+        return
     DIST.mkdir(exist_ok=True)
     (DIST / "index.html").write_text(html, encoding="utf-8", newline="\n")
-    (DIST / "_headers").write_text(headers(html), encoding="utf-8", newline="\n")
+    (DIST / "_headers").write_text(head, encoding="utf-8", newline="\n")
 
     # inputs for the Node parity test
     BUILD.mkdir(exist_ok=True)
     (BUILD / "parity.json").write_text(json.dumps({"x": sx[:200].reshape(200, -1).tolist(), "y": sy[:200].tolist(), "p": parity}))
     print(f"dist/index.html  {len(html.encode()) / 1e6:.2f} MB")
+
+
+PNG = re.compile(r'"(testPng|trainPng)":"([A-Za-z0-9+/=]+)"')
+
+
+def pixels(html: str) -> str:
+    """Swap each embedded PNG for a hash of its decoded pixels: zlib builds compress differently."""
+    def sub(m: re.Match) -> str:
+        arr = np.asarray(Image.open(io.BytesIO(base64.b64decode(m.group(2)))))
+        return f'"{m.group(1)}":"pixels-{hashlib.sha256(arr.tobytes()).hexdigest()}"'
+    return PNG.sub(sub, html)
+
+
+def check(html: str, head: str) -> None:
+    """CI gate: the committed dist/ must be what the sources build."""
+    built = (DIST / "index.html").read_text(encoding="utf-8")
+    if pixels(built) != pixels(html):
+        raise SystemExit("dist/index.html is stale: run python tools/build.py and commit dist/")
+    if (DIST / "_headers").read_text(encoding="utf-8") != head:
+        raise SystemExit("dist/_headers is stale: run python tools/build.py and commit dist/")
+    print("dist/ matches the sources")
 
 
 if __name__ == "__main__":
