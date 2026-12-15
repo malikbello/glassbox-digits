@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glassbox digits</title>
+<meta name="claude:search" content="An interactive neural network that reads handwritten digits. Draw a number and watch every neuron, connection and weight react, see which pixels pushed the answer, and replay or rerun the network's training live in the browser. Dark emerald and lemon network diagram, like an MNIST classifier explorer or a see-through neural network visualiser.">
+<meta name="description" content="Draw a digit and watch a 52,650-parameter neural network think, explain itself and learn, live in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03110b;--panel:#061a11;--line:#14352572;--rule:#123826;--ink:#e8f6ee;--mute:#8aac9b;--dim:#4d7563;--em:#10b981;--emd:#0b6b4a;--lem:#d8f74a;--vio:#a68cff;
+--serif:'Fraunces',Georgia,'Times New Roman',serif;--sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 var(--sans);overflow-x:clip;background:radial-gradient(120% 80% at 50% 0%,#082a1b 0%,var(--bg) 60%) fixed,var(--bg)}
+button{font:500 14px var(--mono);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover{background:#0c2a1c;border-color:var(--rule)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--lem);outline-offset:2px}
+button[aria-pressed=true]{color:var(--lem);border-color:#d8f74a55;background:#d8f74a10}
+button.solid{background:var(--lem);color:#08200f;font-weight:600}
+button.solid:hover{background:#e6ff6a}
+.wrap{max-width:1480px;margin:0 auto;padding:18px max(3vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+h1{font:600 clamp(32px,4vw,46px)/1.05 var(--serif);margin:0;letter-spacing:-.01em}
+h1 i{font-weight:400;color:var(--lem)}
+.arch{font:13px var(--mono);color:var(--em)}
+.arch b{color:var(--lem);font-weight:500}
+nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+.lbl{font:500 13px var(--sans);color:var(--mute);margin:0}
+.mono{font-family:var(--mono)}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr) 260px;gap:28px;padding:20px 0 18px;border-bottom:1px solid var(--rule);align-items:start}
+.padbox{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pad{width:100%;aspect-ratio:1;display:block;border:1px solid var(--rule);border-radius:10px;background:#020c07;touch-action:none;cursor:crosshair}
+.hint{font-size:13px;color:var(--mute);margin:0;min-height:40px}
+.netbox{position:relative}
+#net{width:100%;height:540px;display:block}
+.netlabels{display:grid;grid-template-columns:22% 1fr 1fr 1fr;font:13px var(--mono);color:var(--mute);text-align:center;margin-top:2px}
+.active{font:13px var(--mono);color:var(--mute);text-align:center;margin:0 0 4px}
+.active b{color:var(--lem);font-weight:500}
+#tip{position:absolute;pointer-events:none;background:#020c07f2;border:1px solid var(--rule);border-radius:10px;padding:10px;font-size:13px;display:none;z-index:3;width:190px}
+#tip canvas{width:100%;aspect-ratio:1;display:block;border-radius:6px;image-rendering:pixelated;margin-top:6px}
+.pred{display:flex;flex-direction:column;gap:6px}
+.big{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:120px}
+#digit{font:400 112px/0.9 var(--serif);color:var(--lem)}
+#conf{font:500 30px var(--mono);text-align:right}
+#conf small{display:block;font:13px var(--sans);color:var(--mute)}
+.bars{display:grid;gap:3px;margin-top:6px}
+.bar{display:grid;grid-template-columns:16px minmax(0,1fr) 58px;align-items:center;gap:10px;font:13px var(--mono);color:var(--mute)}
+.bar i{display:block;height:4px;border-radius:2px;background:var(--emd);transition:width .25s}
+.bar.top{color:var(--lem)}.bar.top i{background:var(--lem)}
+.bar.two{color:var(--vio)}.bar.two i{background:var(--vio)}
+.bar span:last-child{text-align:right}
+#say{font:17px/1.45 var(--serif);margin:12px 0 0;color:var(--ink)}
+#say em{color:var(--lem);font-style:italic}
+#warn{font-size:13px;color:var(--vio);margin:4px 0 0;min-height:1em}
+.lower{display:grid;grid-template-columns:1.15fr 1fr 1.25fr 1fr;gap:28px;padding:20px 0;border-bottom:1px solid var(--rule)}
+.panel{display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+#ep{font:400 30px/1.1 var(--serif)}
+#ep small{font:13px var(--mono);color:var(--mute);display:block;margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--lem);height:44px;margin:0}
+#curves,#fields,#mats,#traj{width:100%;display:block}
+#curves{height:150px}#traj{height:110px}
+#fields{aspect-ratio:1;cursor:pointer}
+#mats{height:auto;cursor:pointer}
+.val{font:500 26px var(--mono)}
+.val small{font:13px var(--mono);color:var(--mute);margin-left:10px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tests{display:flex;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+#tests{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+#tests button{padding:4px 8px;gap:6px;border:1px solid var(--rule)}
+#tests canvas{width:34px;height:34px;image-rendering:auto}
+#tests .ok{color:var(--lem)}
+#score{font:13px var(--mono);color:var(--mute);margin-left:auto}
+#score b{color:var(--ink);font-weight:500}
+details{padding:14px 0;border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font:500 14px var(--mono);color:var(--mute);min-height:44px;display:flex;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 40px;margin-top:8px}
+.cols h3{font:600 20px var(--serif);margin:10px 0 6px}
+.cols p,.cols li{font-size:15px;color:#c4dccf;max-width:68ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:13px var(--mono);width:100%}
+td,th{padding:7px 10px 7px 0;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:400}
+footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding-top:16px;font-size:13px;color:var(--mute)}
+footer a{color:var(--em)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font:15px var(--mono);color:var(--mute)}
+@media (max-width:1180px){
+ .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pad pred" "net net"}
+ .padbox{grid-area:pad}.pred{grid-area:pred}.netbox{grid-area:net}
+ .lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media (max-width:640px){
+ .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"pad" "pred" "net"}
+ .lower{grid-template-columns:minmax(0,1fr)}
+ #net{height:430px}
+ #digit{font-size:88px}
+ nav{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="loading">Loading the network…</div>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Glassbox <i>digits</i></h1>
+  </div>
+  <p class="arch" id="arch">784 <b>→</b> 64 <b>→</b> 32 <b>→</b> 10 · 52,650 parameters</p>
+  <nav>
+    <button id="bMistake" title="Shortcut M">View a mistake</button>
+    <button id="bNext" title="Shortcut N">Next sample →</button>
+    <button id="bDemo" aria-pressed="false">▷ Play demo</button>
+    <button id="bFull" title="Shortcut F">⛶ Full screen</button>
+  </nav>
+</header>
+
+<section class="main">
+  <div class="padbox">
+    <div class="row"><p class="lbl">Draw a digit</p>
+      <div><button id="bEv" aria-pressed="true" title="Shortcut E">Evidence</button><button id="bClear" title="Shortcut C">Clear ↺</button></div></div>
+    <canvas id="pad" tabindex="0" aria-label="Drawing pad. Draw a digit from 0 to 9."></canvas>
+    <p class="hint" id="hint">Draw with a mouse, finger or pen. Press C to clear.</p>
+  </div>
+
+  <div class="netbox">
+    <p class="active" id="active"></p>
+    <canvas id="net" aria-label="Network diagram: the 28 by 28 input, 64 and 32 hidden neurons, and 10 outputs"></canvas>
+    <div class="netlabels"><span>28 × 28 input</span><span>64 ReLU</span><span>32 ReLU</span><span>Softmax</span></div>
+    <div id="tip"></div>
+  </div>
+
+  <div class="pred">
+    <p class="lbl">Prediction</p>
+    <div class="big"><span id="digit">·</span><span id="conf">–<small>confidence</small></span></div>
+    <div class="bars" id="bars"></div>
+    <p id="say"></p>
+    <p id="warn"></p>
+  </div>
+</section>
+
+<section class="lower">
+  <div class="panel">
+    <div class="row"><p class="lbl">Training</p>
+      <div class="tabs"><button id="tReplay" aria-pressed="true">Replay</button><button id="tLive" aria-pressed="false">Train live</button></div></div>
+    <div id="ep"></div>
+    <input type="range" id="scrub" min="0" max="1" value="1" step="1" aria-label="Position in training">
+    <div class="tabs" id="replayCtl"><button id="bPlay">▷ Replay training</button></div>
+    <div class="tabs" id="liveCtl" hidden><button id="bRun" class="solid">▷ Start from random</button><button id="bSlow" aria-pressed="false">Slow motion</button></div>
+    <canvas id="curves" aria-label="Training loss and accuracy curves"></canvas>
+    <div class="key"><span><i style="background:var(--em)"></i>Loss</span><span><i style="background:var(--lem)"></i>Accuracy</span><span class="mono" id="curveNote"></span></div>
+  </div>
+
+  <div class="panel">
+    <div class="row"><p class="lbl">What each layer 1 neuron looks for</p></div>
+    <canvas id="fields" aria-label="64 weight images, one per first-layer neuron"></canvas>
+    <div class="key"><span><i style="background:var(--lem)"></i>Ink here excites it</span><span><i style="background:var(--vio)"></i>Ink here silences it</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="row"><p class="lbl">Weights into layer 2 and the outputs</p><span class="lbl">click a cell</span></div>
+    <canvas id="mats" aria-label="Weight matrices for layer 2 and the output layer"></canvas>
+  </div>
+
+  <div class="panel">
+    <p class="lbl" id="selName">Selected weight</p>
+    <div class="val" id="selVal">–</div>
+    <canvas id="traj" aria-label="How the selected weight changed during training"></canvas>
+    <p class="hint" id="selNote">Pick any neuron tile or matrix cell to follow its weight through training.</p>
+  </div>
+</section>
+
+<section class="tests">
+  <p class="lbl">My tests</p>
+  <div id="tests"><span class="hint" style="min-height:0">Your drawings collect here each time you clear the pad.</span></div>
+  <p id="score"></p>
+</section>
+
+<details>
+  <summary>▸ Model details and how it works</summary>
+  <div class="cols">
+    <div>
+      <h3>The network</h3>
+      <div class="scroll"><table id="archTable"></table></div>
+      <p id="trainNote"></p>
+    </div>
+    <div>
+      <h3>What you are seeing</h3>
+      <ul>
+        <li><b>Your drawing</b> is cropped, scaled to fit a 20 × 20 box and centred by its centre of mass in a 28 × 28 grid, the way the original MNIST digits were prepared.</li>
+        <li><b>Lines</b> show the strongest contributions (weight × activation) for your digit. Lemon pushes a neuron up, violet pushes it down.</li>
+        <li><b>Evidence</b> is gradient × input: lemon pixels raise the winning score, violet pixels lower it. When the network is torn, it compares the top two answers directly.</li>
+        <li><b>Confidence</b> is calibrated with temperature scaling, so “90%” means right about 90% of the time on held-out digits. An energy score flags drawings unlike anything in training.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Honest limits</h3>
+      <ul>
+        <li>MNIST digits come from American census workers and students. Mouse and finger drawings differ, so expect more mistakes on your own digits than on the test set.</li>
+        <li>A small fully connected network has no idea of shape. It learns pixel patterns, which is exactly why you can see inside it.</li>
+        <li>Live training uses 10,000 digits and small shifts only, so it ends below the recorded model.</li>
+      </ul>
+      <h3>Data</h3>
+      <p>MNIST by Yann LeCun, Corinna Cortes and Christopher J. C. Burges, used under CC BY-SA 3.0. Images in this page are stored at 16 grey levels.</p>
+    </div>
+  </div>
+</details>
+
+<footer>
+  <span>Built from scratch by Malik Pelumi Bello. NumPy for training, plain JavaScript in your browser, no ML libraries.</span>
+  <span class="mono">C clear · N next · M mistake · E evidence · F full screen · Space replay</span>
+</footer>
+</div>
+
+<!--NN-->
+<script type="text/plain" id="wk-src">/*WORKER*/</script>
+<script type="application/json" id="gb-data">/*DATA*/</script>
+<!--APP-->
+</body>
+</html>
