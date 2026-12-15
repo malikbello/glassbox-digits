@@ -1,11 +1,12 @@
 """Compose the Glassbox Digits demo film from the captured plates.
 
 A plain screen demo: the real app at 1920 x 1200 (16:10), 30 fps, no titles or captions.
-One take in sketch mode: a pen draws Quick, Draw! sketches the network has never seen and it
-names each one live, played through twice.
+Cuts: "digits" (drawing, an ambiguous digit, live training, the replay), "sketches" (one take of
+unseen Quick, Draw! drawings named live) and "both" (digits first, then sketches; the default).
+The sequence plays through twice.
 Music: "Soft Piano" by leberch, Pixabay Content Licence.
 
-Run after film/capture.py:  python film/compose.py   -> film/out/glassbox-digits-demo.mp4
+Run after film/capture.py:  python film/compose.py [digits|sketches|both]   -> film/out/glassbox-<cut>-demo.mp4
          python film/compose.py stills                -> film/out/still-*.png
 """
 from __future__ import annotations
@@ -25,7 +26,16 @@ LOOPS, XF = 2, 0.4  # passes through the sequence, crossfade seconds
 FULL = (0, 0, 1600, 1000)  # CSS px of the captured viewport (plates are 2x)
 
 # shot, camera keys [(local seconds, (x, y, w, h) in CSS px, 16:10)]
-SHOTS = [("sketches", [(0, FULL)])]
+DIGITS = [
+    ("draw", [(0, FULL), (4.0, FULL), (9.0, (40, 30, 1504, 940))]),
+    ("torn", [(0, (40, 30, 1504, 940)), (6.0, (56, 30, 1504, 940))]),
+    ("learn", [(0, FULL), (4.0, FULL), (8.0, (60, 300, 1120, 700))]),
+    ("replay", [(0, FULL)]),
+]
+SKETCHES = [("sketches", [(0, FULL)])]
+CUTS = {"digits": DIGITS, "sketches": SKETCHES, "both": DIGITS + SKETCHES}
+CUT = next((a for a in sys.argv[1:] if a in CUTS), "both")
+SHOTS = CUTS[CUT]
 
 
 @lru_cache(maxsize=8)
@@ -85,13 +95,13 @@ def frame(n):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    if sys.argv[1:] == ["stills"]:
+    if "stills" in sys.argv[1:]:
         for s in [3, 12, 24, 36]:
             frame(int(s * FPS)).save(OUT / f"still-{s:02d}.png")
         print("stills written, total", round(TOTAL, 1), "s")
         return
     n = int(TOTAL * FPS)
-    out = OUT / "glassbox-digits-demo.mp4"
+    out = OUT / f"glassbox-{CUT}-demo.mp4"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-ss", "4", "-i", str(MUSIC),
            "-filter_complex", f"[1:a]atrim=0:{TOTAL:.2f},asetpts=N/SR/TB,afade=t=in:st=0:d=1.2,afade=t=out:st={TOTAL - 3:.2f}:d=3,loudnorm=I=-18:TP=-2[a]",

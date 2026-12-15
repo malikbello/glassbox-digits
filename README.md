@@ -4,7 +4,10 @@ Draw a digit or a sketch and watch a neural network built from scratch think, ex
 
 **Live: https://glassbox-digits.pages.dev**
 
-![A pen draws a cat, a bicycle, a house and more; the network names each one live while its filter maps light up](docs/demo.gif)
+| Digits | Sketches |
+|---|---|
+| ![A 3 is drawn and every neuron of the digit network responds; it answers 3 at over 99.9%](docs/digits.gif) | ![A pen draws a cat, a bicycle, a house and more; the sketch network names each one live while its filter maps light up](docs/sketches.gif) |
+| [Full demo video (81 s)](docs/demo-digits.mp4): drawing, an ambiguous digit, live training, the training replay | [Full demo video (107 s)](docs/demo-sketches.mp4): twelve drawings the network never saw, named live |
 
 Two networks, written from scratch: NumPy for training, plain JavaScript for everything in the page. No ML libraries. The whole thing ships as one 4.8 MB HTML file that works offline.
 
