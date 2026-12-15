@@ -4,7 +4,7 @@ Network: 784 -> 64 ReLU -> 32 ReLU -> 10 softmax (52,650 parameters).
 Optimiser: AdamW with cosine decay. Augmentation: random affine warps and stroke
 thickening, so mouse and finger drawings look like something the network has seen.
 
-Outputs build/model.json: final float32 weights, 19 int8 snapshots of every layer
+Outputs model/model.json (committed, so builds never need a retrain): final float32 weights, 19 int8 snapshots of every layer
 (for the replay), the training curves, the calibration temperature and test metrics.
 
 Run:  python tools/train.py            (about 3 minutes on a laptop CPU)
@@ -23,7 +23,7 @@ from scipy import ndimage
 import mnist
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "build"
+OUT = ROOT / "model"
 SEED = 7
 SIZES = [784, 64, 32, 10]
 EPOCHS = 30

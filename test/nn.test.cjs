@@ -6,7 +6,7 @@ const assert = require('assert');
 const NN = require('../web/nn.js');
 
 const root = path.join(__dirname, '..');
-const model = JSON.parse(fs.readFileSync(path.join(root, 'build', 'model.json'), 'utf8'));
+const model = JSON.parse(fs.readFileSync(path.join(root, 'model', 'model.json'), 'utf8'));
 const par = JSON.parse(fs.readFileSync(path.join(root, 'build', 'parity.json'), 'utf8'));
 const P = new Float32Array(Buffer.from(model.final, 'base64').buffer.slice(0));
 let pass = 0;

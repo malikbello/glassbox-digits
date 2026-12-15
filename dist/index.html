@@ -71,6 +71,7 @@ input[type=range]{width:100%;accent-color:var(--lem);height:44px;margin:0}
 .val{font:500 26px var(--mono)}
 .val small{font:13px var(--mono);color:var(--mute);margin-left:10px}
 .key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.k-em{background:var(--em)}.k-lem{background:var(--lem)}.k-vio{background:var(--vio)}.hint.flat{min-height:0}
 .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .tests{display:flex;align-items:center;gap:18px;padding:14px 0;border-bottom:1px solid var(--rule);flex-wrap:wrap}
 #tests{display:flex;gap:8px;flex-wrap:wrap;flex:1}
@@ -155,13 +156,13 @@ footer a{color:var(--em)}
     <div class="tabs" id="replayCtl"><button id="bPlay">▷ Replay training</button></div>
     <div class="tabs" id="liveCtl" hidden><button id="bRun" class="solid">▷ Start from random</button><button id="bSlow" aria-pressed="false">Slow motion</button></div>
     <canvas id="curves" aria-label="Training loss and accuracy curves"></canvas>
-    <div class="key"><span><i style="background:var(--em)"></i>Loss</span><span><i style="background:var(--lem)"></i>Accuracy</span><span class="mono" id="curveNote"></span></div>
+    <div class="key"><span><i class="k-em"></i>Loss</span><span><i class="k-lem"></i>Accuracy</span><span class="mono" id="curveNote"></span></div>
   </div>
 
   <div class="panel">
     <div class="row"><p class="lbl">What each layer 1 neuron looks for</p></div>
     <canvas id="fields" aria-label="64 weight images, one per first-layer neuron"></canvas>
-    <div class="key"><span><i style="background:var(--lem)"></i>Ink here excites it</span><span><i style="background:var(--vio)"></i>Ink here silences it</span></div>
+    <div class="key"><span><i class="k-lem"></i>Ink here excites it</span><span><i class="k-vio"></i>Ink here silences it</span></div>
   </div>
 
   <div class="panel">
@@ -179,7 +180,7 @@ footer a{color:var(--em)}
 
 <section class="tests">
   <p class="lbl">My tests</p>
-  <div id="tests"><span class="hint" style="min-height:0">Your drawings collect here each time you clear the pad.</span></div>
+  <div id="tests"><span class="hint flat">Your drawings collect here each time you clear the pad.</span></div>
   <p id="score"></p>
 </section>
 

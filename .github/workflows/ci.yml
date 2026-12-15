@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Download MNIST (checksums are verified on load)
+        run: |
+          mkdir -p data/raw
+          for f in train-images-idx3-ubyte train-labels-idx1-ubyte t10k-images-idx3-ubyte t10k-labels-idx1-ubyte; do
+            curl -sSfL -o "data/raw/$f.gz" "https://storage.googleapis.com/cvdf-datasets/mnist/$f.gz"
+          done
+      - name: Build the page
+        run: python tools/build.py
+      - name: Committed dist matches the sources
+        run: git diff --exit-code -- dist/
+      - name: Maths and behaviour tests
+        run: node test/nn.test.cjs
+      - name: House style (no em dashes)
+        run: "! grep -rn $'—' web tools test README.md"

@@ -2,6 +2,8 @@
 
 Draw a digit and watch a neural network think, explain itself and learn, live in your browser.
 
+**Live: https://glassbox-digits.pages.dev**
+
 A 784 → 64 → 32 → 10 network (52,650 parameters) written from scratch: NumPy for the recorded training run, plain JavaScript for everything in the page. No ML libraries. The whole thing ships as one 4.3 MB HTML file that works offline.
 
 **98.45% on the 10,000 MNIST test digits.** The page re-checks this in your browser on load.
@@ -24,12 +26,17 @@ A 784 → 64 → 32 → 10 network (52,650 parameters) written from scratch: Num
 ```bash
 pip install -r requirements.txt
 # MNIST from https://storage.googleapis.com/cvdf-datasets/mnist/ into data/raw/ (checksums verified on load)
-python tools/train.py     # about 6 minutes on a laptop CPU, writes build/model.json
+python tools/train.py     # optional: about 6 minutes on a laptop CPU, rewrites model/model.json
 python tools/build.py     # writes dist/index.html
 node test/nn.test.cjs     # parity and behaviour checks
+python tools/serve.py     # local preview with the production security headers
 ```
 
-Open `dist/index.html` in any browser.
+Open `dist/index.html` in any browser. `dist/_headers` carries a hash-based Content Security Policy for Cloudflare Pages; CI checks that the committed `dist/` matches the sources.
+
+## Licence
+
+Code: MIT. MNIST data: CC BY-SA 3.0 (see below).
 
 ## Tests
 

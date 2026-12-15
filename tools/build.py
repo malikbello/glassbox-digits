@@ -5,8 +5,10 @@ Run after tools/train.py:  python tools/build.py
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -32,9 +34,44 @@ def sprite(images: np.ndarray) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def csp_hash(body: str) -> str:
+    return "'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'"
+
+
+def headers(html: str) -> str:
+    """Cloudflare Pages _headers: a strict CSP that allows exactly the inline code in this build."""
+    scripts = [m.group(2) for m in re.finditer(r"<script( id=\"nn-src\")?>(.*?)</script>", html, re.S)]
+    styles = re.findall(r"<style>(.*?)</style>", html, re.S)
+    if len(scripts) != 2 or len(styles) != 1:  # nn-src and the app; the worker and data blocks never execute
+        raise SystemExit(f"unexpected inline code: {len(scripts)} scripts, {len(styles)} styles")
+    csp = "; ".join([
+        "default-src 'none'",
+        "script-src " + " ".join(csp_hash(s) for s in scripts),
+        "style-src " + " ".join(csp_hash(s) for s in styles) + " https://fonts.googleapis.com",
+        "font-src https://fonts.gstatic.com",
+        "img-src data: blob:",
+        "worker-src blob:",
+        "connect-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'self'",
+    ])
+    return "\n".join([
+        "/*",
+        f"  Content-Security-Policy: {csp}",
+        "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
+        "  X-Content-Type-Options: nosniff",
+        "  Referrer-Policy: strict-origin-when-cross-origin",
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        "  Cross-Origin-Opener-Policy: same-origin",
+        "  Cache-Control: public, max-age=300, must-revalidate",
+        "",
+    ])
+
+
 def main() -> None:
     tx, ty, sx, sy = mnist.load()
-    model = json.loads((BUILD / "model.json").read_text())
+    model = json.loads((ROOT / "model" / "model.json").read_text())
     parity = model.pop("parity")
     data = {
         "model": model,
@@ -56,9 +93,11 @@ def main() -> None:
     html = html.replace("/*DATA*/", blob)
     html = html.replace("<!--APP-->", f"<script>\n{parts['app.js']}</script>")
     DIST.mkdir(exist_ok=True)
-    (DIST / "index.html").write_text(html, encoding="utf-8")
+    (DIST / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    (DIST / "_headers").write_text(headers(html), encoding="utf-8", newline="\n")
 
     # inputs for the Node parity test
+    BUILD.mkdir(exist_ok=True)
     (BUILD / "parity.json").write_text(json.dumps({"x": sx[:200].reshape(200, -1).tolist(), "y": sy[:200].tolist(), "p": parity}))
     print(f"dist/index.html  {len(html.encode()) / 1e6:.2f} MB")
 
