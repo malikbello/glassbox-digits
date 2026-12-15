@@ -36,4 +36,4 @@ jobs:
       - name: Maths and behaviour tests
         run: node test/nn.test.cjs
       - name: House style (no em dashes)
-        run: "! grep -rn $'—' web tools test README.md"
+        run: python tools/style_check.py

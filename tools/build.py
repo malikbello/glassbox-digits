@@ -83,7 +83,7 @@ def main() -> None:
 
     parts = {name: (WEB / name).read_text(encoding="utf-8") for name in ("index.html", "nn.js", "worker.js", "app.js")}
     for name, text in parts.items():
-        if "—" in text:
+        if "\u2014" in text:
             raise SystemExit(f"{name} contains an em dash; house style forbids them")
         if name != "index.html" and "</script" in text.lower():
             raise SystemExit(f"{name} contains a closing script tag")
