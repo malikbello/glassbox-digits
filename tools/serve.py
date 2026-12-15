@@ -22,10 +22,8 @@ def load_headers() -> list[tuple[str, str]]:
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    extra = load_headers()
-
     def end_headers(self) -> None:
-        for k, v in self.extra:
+        for k, v in load_headers():  # re-read each time, so a rebuild never serves stale CSP hashes
             if k != "Strict-Transport-Security":
                 self.send_header(k, v)
         super().end_headers()

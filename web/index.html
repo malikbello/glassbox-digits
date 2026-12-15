@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glassbox digits</title>
-<meta name="claude:search" content="An interactive neural network that reads handwritten digits. Draw a number and watch every neuron, connection and weight react, see which pixels pushed the answer, and replay or rerun the network's training live in the browser. Dark emerald and lemon network diagram, like an MNIST classifier explorer or a see-through neural network visualiser.">
-<meta name="description" content="Draw a digit and watch a 52,650-parameter neural network think, explain itself and learn, live in your browser.">
+<title>Glassbox: see inside a neural network</title>
+<meta name="claude:search" content="An interactive neural network that reads handwritten digits and names 50 kinds of sketches. Draw a number or a cat, bicycle or house and watch every neuron, connection and weight react, see which pixels pushed the answer, and replay or rerun the network's training live in the browser. Dark emerald and lemon network diagram, like an MNIST classifier explorer or a see-through neural network visualiser.">
+<meta name="description" content="Draw a digit or a sketch and watch a neural network built from scratch think, explain itself and learn, live in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@ button[aria-pressed=true]{color:var(--lem);border-color:#d8f74a55;background:#d8
 button.solid{background:var(--lem);color:#08200f;font-weight:600}
 button.solid:hover{background:#e6ff6a}
 .wrap{max-width:1480px;margin:0 auto;padding:18px max(3vw,16px) 40px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
 h1{font:600 clamp(32px,4vw,46px)/1.05 var(--serif);margin:0;letter-spacing:-.01em}
 h1 i{font-weight:400;color:var(--lem)}
 .arch{font:13px var(--mono);color:var(--em)}
@@ -92,7 +92,36 @@ th{color:var(--mute);font-weight:400}
 footer{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;padding-top:16px;font-size:13px;color:var(--mute)}
 footer a{color:var(--em)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font:15px var(--mono);color:var(--mute)}
+.seg{display:flex;border:1px solid var(--rule);border-radius:10px;padding:3px;gap:2px}
+.seg button{min-height:38px;padding:0 14px}
+.navset{display:contents}
+.netlabels.five{grid-template-columns:17% 15% 24% 14% 1fr}
+#spad{width:100%;aspect-ratio:1;display:block;border:1px solid var(--rule);border-radius:10px;background:#020c07;touch-action:none;cursor:crosshair}
+#cnn{width:100%;height:540px;display:block}
+.tip{position:absolute;pointer-events:none;background:#020c07f2;border:1px solid var(--rule);border-radius:10px;padding:10px;font-size:13px;display:none;z-index:3;width:200px}
+.tip canvas{width:100%;aspect-ratio:1;display:block;border-radius:6px;image-rendering:pixelated;margin-top:6px}
+.word{font:400 60px/1 var(--serif);color:var(--lem);white-space:nowrap}
+.sconf{font:500 30px var(--mono)}
+.sconf small{font:13px var(--sans);color:var(--mute);margin-left:10px}
+.sbars .bar{grid-template-columns:96px minmax(0,1fr) 58px}
+.sbars .bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.say{font:17px/1.45 var(--serif);margin:12px 0 0;color:var(--ink)}
+.say em{color:var(--lem);font-style:italic}
+.warn{font-size:13px;color:var(--vio);margin:4px 0 0;min-height:1em}
+.slower{grid-template-columns:2.2fr 1fr 1fr}
+#known{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+#known button{flex-direction:column;gap:2px;padding:5px 2px;min-height:0;border:1px solid var(--rule);font:11px/1.2 var(--sans);color:var(--mute);text-align:center}
+#known canvas{width:40px;height:40px}
+#known button.on{color:var(--lem);border-color:#d8f74a88;background:#d8f74a12}
+#known button.two{color:var(--vio);border-color:#a68cff88}
+#kern{width:100%;aspect-ratio:1;display:block;max-width:300px}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font:14px var(--mono);margin:0}
+.stats b{color:var(--lem);font-weight:500;font-size:22px}
+.stats span{color:var(--mute);align-self:center;font-family:var(--sans);font-size:13px}
+.score2{font-size:13px;color:var(--mute)}
 @media (max-width:1180px){
+ .slower{grid-template-columns:minmax(0,1fr)}
+ #known{grid-template-columns:repeat(5,minmax(0,1fr))}
  .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pad pred" "net net"}
  .padbox{grid-area:pad}.pred{grid-area:pred}.netbox{grid-area:net}
  .lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -112,17 +141,23 @@ footer a{color:var(--em)}
 <div class="wrap">
 <header>
   <div>
-    <h1>Glassbox <i>digits</i></h1>
+    <h1>Glassbox <i id="hMode">digits</i></h1>
   </div>
+  <div class="seg" role="group" aria-label="Which network"><button id="mDigits" aria-pressed="true">Digits</button><button id="mSketch" aria-pressed="false">Sketches</button></div>
   <p class="arch" id="arch">784 <b>→</b> 64 <b>→</b> 32 <b>→</b> 10 · 52,650 parameters</p>
+  <p class="arch" id="sArch" hidden>conv 16 <b>→</b> conv 32 <b>→</b> 128 <b>→</b> 50 · 212,082 parameters</p>
   <nav>
-    <button id="bMistake" title="Shortcut M">View a mistake</button>
+    <span class="navset" id="dNav"><button id="bMistake" title="Shortcut M">View a mistake</button>
     <button id="bNext" title="Shortcut N">Next sample →</button>
-    <button id="bDemo" aria-pressed="false">▷ Play demo</button>
-    <button id="bFull" title="Shortcut F">⛶ Full screen</button>
+    <button id="bDemo" aria-pressed="false">▷ Play demo</button></span>
+    <span class="navset" id="sNavSet" hidden><button id="sMistake" title="Shortcut M">View a mistake</button>
+    <button id="sNext" title="Shortcut N">Next sample →</button>
+    <button id="sDemo" aria-pressed="false">▷ Play demo</button></span>
+    <button id="bFull" title="Full screen. Shortcut F" aria-label="Full screen">⛶</button>
   </nav>
 </header>
 
+<div id="digitsView">
 <section class="main">
   <div class="padbox">
     <div class="row"><p class="lbl">Draw a digit</p>
@@ -213,14 +248,90 @@ footer a{color:var(--em)}
     </div>
   </div>
 </details>
+</div>
+
+<div id="sketchView" hidden>
+<section class="main">
+  <div class="padbox">
+    <div class="row"><p class="lbl">Draw something</p>
+      <div><button id="sEv" aria-pressed="true" title="Shortcut E">Evidence</button><button id="sClear" title="Shortcut C">Clear ↺</button></div></div>
+    <canvas id="spad" tabindex="0" aria-label="Drawing pad. Draw one of the 50 things listed below."></canvas>
+    <p class="hint" id="shint">Draw with a mouse, finger or pen. Quick doodles work best.</p>
+  </div>
+
+  <div class="netbox">
+    <p class="active" id="sActive"></p>
+    <canvas id="cnn" aria-label="Network diagram: the 28 by 28 input, 16 and 32 convolution filter maps, 128 dense neurons and the top 10 of 50 outputs"></canvas>
+    <div class="netlabels five"><span>28 × 28 input</span><span>16 filters</span><span>32 filters</span><span>128 ReLU</span><span>Top 10 of 50</span></div>
+    <div id="stip" class="tip"></div>
+  </div>
+
+  <div class="pred">
+    <p class="lbl">Prediction</p>
+    <div class="big"><span id="sWord" class="word">·</span></div>
+    <span id="sConf" class="sconf">–<small>confidence</small></span>
+    <div class="bars sbars" id="sBars"></div>
+    <p id="sSay" class="say"></p>
+    <p id="sWarn" class="warn"></p>
+  </div>
+</section>
+
+<section class="lower slower">
+  <div class="panel">
+    <div class="row"><p class="lbl">The 50 things it knows</p><span class="lbl">click one for a test drawing</span></div>
+    <div id="known"></div>
+  </div>
+  <div class="panel">
+    <p class="lbl">The 16 first-layer filters</p>
+    <canvas id="kern" aria-label="The 16 three by three filters of the first convolution layer"></canvas>
+    <div class="key"><span><i class="k-lem"></i>Rewards ink</span><span><i class="k-vio"></i>Penalises ink</span></div>
+    <p class="hint flat">Each 3 × 3 filter slides over the drawing. Simple ones find edges and line ends; the second layer combines them into corners, curves and loops.</p>
+  </div>
+  <div class="panel">
+    <p class="lbl">How good is it</p>
+    <div id="sStats" class="stats"></div>
+    <p id="sScore" class="mono score2"></p>
+  </div>
+</section>
+
+<details>
+  <summary>▸ Sketch model details and how it works</summary>
+  <div class="cols">
+    <div>
+      <h3>The network</h3>
+      <div class="scroll"><table id="sArchTable"></table></div>
+      <p id="sTrainNote"></p>
+    </div>
+    <div>
+      <h3>What you are seeing</h3>
+      <ul>
+        <li><b>Your strokes</b> are redrawn the way the Quick, Draw! bitmaps were made: centred, scaled to fill the 28 × 28 grid, with thin lines. Matching that is what makes browser doodles readable.</li>
+        <li><b>Filter maps</b> show where each convolution filter fires on your drawing. The first layer reacts to edges and line ends; the second to combinations of them.</li>
+        <li><b>Evidence</b> is gradient × input through every layer: lemon pixels raise the winning score, violet pixels lower it. When the network is torn, it compares the top two answers.</li>
+        <li><b>Confidence</b> is calibrated with temperature scaling, and an energy score flags drawings unlike anything it learned.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Honest limits</h3>
+      <ul>
+        <li>It only knows these 50 things. Draw anything else and it still has to pick one of them, which is why the unfamiliar-drawing warning exists.</li>
+        <li>Quick, Draw! players had 20 seconds per drawing, so the network expects fast doodles. Careful, detailed drawings can confuse it.</li>
+      </ul>
+      <h3>Data</h3>
+      <p>The Quick, Draw! dataset by Google Creative Lab, used under CC BY 4.0: 10,000 training drawings per category, 500 for validation and 1,000 for testing.</p>
+    </div>
+  </div>
+</details>
+</div>
 
 <footer>
-  <span>Built from scratch by Malik Pelumi Bello. NumPy for training, plain JavaScript in your browser, no ML libraries.</span>
-  <span class="mono">C clear · N next · M mistake · E evidence · F full screen · Space replay</span>
+  <span>Built from scratch by Malik Pelumi Bello. NumPy for training, plain JavaScript in your browser, no ML libraries. <a href="https://github.com/malikbello/glassbox-digits">Code</a></span>
+  <span class="mono">C clear · N next · M mistake · E evidence · F full screen · Space replay · S switch network</span>
 </footer>
 </div>
 
 <!--NN-->
+<script type="application/json" id="sk-data">/*SKETCH*/</script>
 <script type="text/plain" id="wk-src">/*WORKER*/</script>
 <script type="application/json" id="gb-data">/*DATA*/</script>
 <!--APP-->

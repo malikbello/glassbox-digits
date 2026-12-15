@@ -56,13 +56,13 @@ DIGITS = {
 
 
 class Rig:
-    def __init__(self, page: Page, shot: str | None):
+    def __init__(self, page: Page, shot: str | None, pad: str = "#pad"):
         self.page, self.n = page, 0
         self.dir = OUT / shot if shot else None
         if self.dir:
             shutil.rmtree(self.dir, ignore_errors=True)
             self.dir.mkdir(parents=True)
-        box = page.locator("#pad").bounding_box()
+        box = page.locator(pad).bounding_box()
         self.pad = (box["x"], box["y"], box["width"])
 
     def frame(self, k: int = 1, ms: float = 1000 / FPS) -> None:
@@ -95,6 +95,41 @@ class Rig:
                 self.frame()
             self.page.mouse.up()
             self.frame(4)
+        self.page.evaluate("window.__pen && window.__pen(false)")
+
+
+    def sketch(self, strokes: list, margin: float = 0.13) -> None:
+        """Trace a Quick, Draw! drawing (0..255 coordinates) at a steady human pace, centred on the pad."""
+        x0, y0, w = self.pad
+        xs = [v for s in strokes for v in s[0]]; ys = [v for s in strokes for v in s[1]]
+        ox, oy = (255 - max(xs)) / 2, (255 - max(ys)) / 2
+        to = lambda x, y: (x0 + (margin + (1 - 2 * margin) * (x + ox) / 255) * w, y0 + (margin + (1 - 2 * margin) * (y + oy) / 255) * w)
+        paths = [[to(x, y) for x, y in zip(*s)] for s in strokes]
+        length = lambda pts: sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+        total = sum(length(pts) for pts in paths) or 1
+        seconds = min(3.4, max(1.6, total / 900))
+        self.page.evaluate("window.__pen && window.__pen(true)")
+        for pts in paths:
+            L = length(pts)
+            frames = max(3, round(seconds * FPS * L / total))
+            self.page.mouse.move(*pts[0]); self.page.mouse.down()
+            cum = [0.0]
+            for a, b in zip(pts, pts[1:]):
+                cum.append(cum[-1] + math.dist(a, b))
+            j = 0
+            for f in range(1, frames + 1):
+                t = f / frames
+                target = L * (t * t * (3 - 2 * t))
+                while j < len(pts) - 1 and cum[j + 1] <= target:
+                    j += 1
+                    self.page.mouse.move(*pts[j])
+                if j < len(pts) - 1:
+                    a, b = pts[j], pts[j + 1]
+                    u = (target - cum[j]) / (cum[j + 1] - cum[j] or 1)
+                    self.page.mouse.move(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+                self.frame()
+            self.page.mouse.up()
+            self.frame(3)
         self.page.evaluate("window.__pen && window.__pen(false)")
 
 
@@ -164,7 +199,21 @@ def shot_replay(page):
     r.hold(1.2)
 
 
-SHOTS = {"draw": shot_draw, "torn": shot_torn, "learn": shot_learn, "replay": shot_replay}
+def shot_sketches(page):
+    """One take: the pen draws unseen Quick, Draw! sketches and the network names each one live."""
+    picks = json.loads((OUT / "unseen" / "pick.json").read_text())
+    page.keyboard.press("s"); page.clock.run_for(400)
+    page.evaluate("window.scrollTo(0, 0)")
+    r = Rig(page, "sketches", pad="#spad")
+    r.hold(0.8)
+    for i, d in enumerate(picks):
+        r.sketch(d["drawing"])
+        r.hold(2.6 if d["word"] == "torn" else 1.7)
+        print(" ", d["word"], page.evaluate("document.querySelector('#sWord').textContent + ' ' + document.querySelector('#sConf').textContent"))
+        page.keyboard.press("c"); r.hold(0.35)
+
+
+SHOTS = {"sketches": shot_sketches, "draw": shot_draw, "torn": shot_torn, "learn": shot_learn, "replay": shot_replay}
 
 
 def probe(page):

@@ -12,6 +12,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dpr = () => Math.min(2, window.devicePixelRatio || 1);
 const pct = p => p >= 0.9995 ? '>99.9%' : p < 0.001 ? '<0.1%' : (p * 100).toFixed(1) + '%';
 const fmt = n => n.toLocaleString('en-GB');
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const top2 = p => { let a = 0, b = 1; if (p[b] > p[a]) { a = 1; b = 0; } for (let i = 2; i < 10; i++) { if (p[i] > p[a]) { b = a; a = i; } else if (p[i] > p[b]) b = i; } return [a, b]; };
 
 function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -312,6 +313,7 @@ function bez(p, t) {
   return [u * u * u * x1 + 3 * u * u * t * (x1 + dx) + 3 * u * t * t * (x2 - dx) + t * t * t * x2, u * u * u * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y2];
 }
 function frame(now) {
+  if (document.body.dataset.mode === 'sketch') { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now;
   const [c, w, h] = sizeCanvas(net);
   if (!geo || geo.w !== w || geo.h !== h) { geo = layout(w, h); netDirty = true; }
@@ -459,7 +461,7 @@ function renderEpoch() {
   if (!e) { ep.innerHTML = 'Random start<small>Press start to train</small>'; return; }
   if (S.mode === 'replay') {
     const title = e.step === 0 ? 'Random start' : e.epoch < 1 ? `Step ${fmt(e.step)}` : `Epoch ${Math.round(e.epoch)} / ${M.epochs}`;
-    ep.innerHTML = `${title}<small>${e.step ? fmt(e.step * M.batch) + ' digits seen · ' : ''}validation ${pct(e.acc)} · recorded run, AdamW</small>`;
+    ep.innerHTML = `${esc(title)}<small>${e.step ? esc(fmt(e.step * M.batch)) + ' digits seen · ' : ''}validation ${esc(pct(e.acc))} · recorded run, AdamW</small>`;
   } else {
     const L = S.live, rate = L.rate ? ` · ${fmt(Math.round(L.rate / 100) * 100)} digits a second` : '';
     ep.innerHTML = `Epoch ${e.epoch.toFixed(2)} / ${L.epochs}<small>test ${e.acc != null ? pct(e.acc) : pct(L.acc || 0)} on 2,000 digits${rate}</small>`;
@@ -567,11 +569,12 @@ $('#bFull').addEventListener('click', full);
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (k === 'f') return full();
+  if (document.body.dataset.mode === 'sketch') return;
   if (k === 'c') { stopDemo(); clearInk(); }
   else if (k === 'n') { stopDemo(); nextSample(); }
   else if (k === 'm') { stopDemo(); nextMistake(); }
   else if (k === 'e') $('#bEv').click();
-  else if (k === 'f') full();
   else if (k === ' ' && !(e.target.closest && e.target.closest('button,summary'))) { e.preventDefault(); togglePlay(); }
 });
 const ro = new ResizeObserver(() => { drawPad(); drawFields(); drawMats(); drawTraj(); drawCurves(); netDirty = true; });
