@@ -312,6 +312,7 @@ function bez(p, t) {
   return [u * u * u * x1 + 3 * u * u * t * (x1 + dx) + 3 * u * t * t * (x2 - dx) + t * t * t * x2, u * u * u * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y2];
 }
 function frame(now) {
+  if (document.body.dataset.mode === 'sketch') { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0); lastT = now;
   const [c, w, h] = sizeCanvas(net);
   if (!geo || geo.w !== w || geo.h !== h) { geo = layout(w, h); netDirty = true; }
@@ -567,11 +568,12 @@ $('#bFull').addEventListener('click', full);
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (k === 'f') return full();
+  if (document.body.dataset.mode === 'sketch') return;
   if (k === 'c') { stopDemo(); clearInk(); }
   else if (k === 'n') { stopDemo(); nextSample(); }
   else if (k === 'm') { stopDemo(); nextMistake(); }
   else if (k === 'e') $('#bEv').click();
-  else if (k === 'f') full();
   else if (k === ' ' && !(e.target.closest && e.target.closest('button,summary'))) { e.preventDefault(); togglePlay(); }
 });
 const ro = new ResizeObserver(() => { drawPad(); drawFields(); drawMats(); drawTraj(); drawCurves(); netDirty = true; });

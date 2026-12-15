@@ -35,5 +35,7 @@ jobs:
         run: python tools/build.py
       - name: Maths and behaviour tests
         run: node test/nn.test.cjs
+      - name: Sketch network tests
+        run: node test/cnn.test.cjs
       - name: House style (no em dashes)
         run: python tools/style_check.py

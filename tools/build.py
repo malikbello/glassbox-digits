@@ -1,6 +1,6 @@
-"""Assemble dist/index.html: one self-contained page with the model, 20,000 digits and the app.
+"""Assemble dist/index.html: one self-contained page with both models, 20,000 digits, 1,000 sketches and the app.
 
-Run after tools/train.py:  python tools/build.py
+Run after tools/train.py and tools/train_sketch.py:  python tools/build.py
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import mnist
 ROOT = Path(__file__).resolve().parent.parent
 WEB, BUILD, DIST = ROOT / "web", ROOT / "build", ROOT / "dist"
 N_TEST, N_TRAIN, COLS = 10_000, 10_000, 100
+
 
 
 def sprite(images: np.ndarray) -> str:
@@ -81,7 +82,16 @@ def main() -> None:
     }
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
 
-    parts = {name: (WEB / name).read_text(encoding="utf-8") for name in ("index.html", "nn.js", "worker.js", "app.js")}
+    sk = json.loads((ROOT / "model" / "sketch.json").read_text())
+    sk_parity = sk.pop("parity")
+    sk_imgs = np.frombuffer(base64.b64decode(sk.pop("samples")), np.uint8).reshape(-1, 784)
+    sk_x = np.frombuffer(base64.b64decode(sk.pop("parityX")), np.uint8).reshape(-1, 784)
+    per = len(sk_imgs) // 50
+    sk_blob = json.dumps({"model": sk, "testPng": sprite(sk_imgs.reshape(-1, 28, 28)),
+                          "testLabels": [k for k in range(50) for _ in range(per)]},
+                         separators=(",", ":")).replace("</", "<\\/")
+
+    parts = {name: (WEB / name).read_text(encoding="utf-8") for name in ("index.html", "nn.js", "worker.js", "app.js", "cnn.js", "sketch.js")}
     for name, text in parts.items():
         if "\u2014" in text:
             raise SystemExit(f"{name} contains an em dash; house style forbids them")
@@ -92,7 +102,8 @@ def main() -> None:
     html = html.replace("<!--NN-->", f'<script id="nn-src">\n{parts["nn.js"]}</script>')
     html = html.replace("/*WORKER*/", parts["worker.js"])
     html = html.replace("/*DATA*/", blob)
-    html = html.replace("<!--APP-->", f"<script>\n{parts['app.js']}</script>")
+    html = html.replace("/*SKETCH*/", sk_blob)
+    html = html.replace("<!--APP-->", f"<script>\n{parts['cnn.js']}{parts['app.js']}{parts['sketch.js']}</script>")
     head = headers(html)
     if "--check" in sys.argv:
         check(html, head)
@@ -104,10 +115,11 @@ def main() -> None:
     # inputs for the Node parity test
     BUILD.mkdir(exist_ok=True)
     (BUILD / "parity.json").write_text(json.dumps({"x": sx[:200].reshape(200, -1).tolist(), "y": sy[:200].tolist(), "p": parity}))
+    (BUILD / "sketch_parity.json").write_text(json.dumps({"x": sk_x.tolist(), "p": sk_parity}))
     print(f"dist/index.html  {len(html.encode()) / 1e6:.2f} MB")
 
 
-PNG = re.compile(r'"(testPng|trainPng)":"([A-Za-z0-9+/=]+)"')
+PNG = re.compile(r'"(testPng|trainPng)":"([A-Za-z0-9+/=]+)"')  # also matches the sketch sprite
 
 
 def pixels(html: str) -> str:

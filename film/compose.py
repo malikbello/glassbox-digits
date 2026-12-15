@@ -1,8 +1,8 @@
 """Compose the Glassbox Digits demo film from the captured plates.
 
 A plain screen demo: the real app at 1920 x 1200 (16:10), 30 fps, no titles or captions.
-Drawing, the network reading the stroke, an ambiguous digit, live training from noise and
-the training replay, played through twice. A slow camera push keeps the action readable.
+One take in sketch mode: a pen draws Quick, Draw! sketches the network has never seen and it
+names each one live, played through twice.
 Music: "Soft Piano" by leberch, Pixabay Content Licence.
 
 Run after film/capture.py:  python film/compose.py   -> film/out/glassbox-digits-demo.mp4
@@ -25,12 +25,7 @@ LOOPS, XF = 2, 0.4  # passes through the sequence, crossfade seconds
 FULL = (0, 0, 1600, 1000)  # CSS px of the captured viewport (plates are 2x)
 
 # shot, camera keys [(local seconds, (x, y, w, h) in CSS px, 16:10)]
-SHOTS = [
-    ("draw", [(0, FULL), (4.0, FULL), (9.0, (40, 30, 1504, 940))]),
-    ("torn", [(0, (40, 30, 1504, 940)), (6.0, (56, 30, 1504, 940))]),
-    ("learn", [(0, FULL), (4.0, FULL), (8.0, (60, 300, 1120, 700))]),
-    ("replay", [(0, FULL)]),
-]
+SHOTS = [("sketches", [(0, FULL)])]
 
 
 @lru_cache(maxsize=8)
@@ -91,7 +86,7 @@ def frame(n):
 def main():
     OUT.mkdir(exist_ok=True)
     if sys.argv[1:] == ["stills"]:
-        for s in [2, 10, 16, 22, 28, 33, 39]:
+        for s in [3, 12, 24, 36]:
             frame(int(s * FPS)).save(OUT / f"still-{s:02d}.png")
         print("stills written, total", round(TOTAL, 1), "s")
         return
